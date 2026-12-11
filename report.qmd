@@ -284,19 +284,37 @@ shapiro.test(resid(m))
 
 - **Linearity and constant variance:** the residuals vs fitted plot shows a slight curve, but residuals are small (within about 0.1) and the spread is roughly even. With only 12 points the smoother is unstable. Some fitted proportions are slightly below zero because a linear model does not respect the 0 to 1 bounds of a proportion.
 - **Normality:** Shapiro-Wilk gave p = 0.86, so there is no evidence against normality, though with n = 12 the test has little power.
-- **Influential points:** \[one sentence from the Cook's distance plot\]
 - **Independence:** probably violated, since organoids from the same timepoint are more alike than organoids from different timepoints.
 
 Note: The regression analysis was performed with a subset of the full dataset due to limited compute power (3,183 genes versus 46,319 after cleaning). Figure #2 is computed from the same 3,183-gene object. Its genes are ranked by change across timepoints (F-test), while the regression ranks genes by how well they track excitatory neuron proportion (R^2^), so the two top-gene lists differ. For future development we will perform the analysis on the full dataset.
 
-## AI Use
+## Sample Size Limitation
 
-and single cell experiment modeling. Used AI to debug the plotting section, had issues with displaying all 8 genes.
+```{r sample-size}
+confint(m)   # 95% CI for the slope shows how imprecise it is
 
-explore different regression models and whether they would align with the question we had. It helped me find gaps that I have addressed within the report.
+# leave-one-out: does the slope depend on any single organoid?
+loo <- sapply(1:nrow(model_df), function(i) coef(lm(prop ~ expr, data = model_df[-i, ]))[2])
+range(loo)
+```
+
+## AI use
+
+Trisha:
+
+- **Tools used:** Claude
+
+- **What I used them for:** I used Claude to explain the Q-Q plots and whether linearity or the model fit is affected by the small sample size. I also used it to combine our analyses into one quarto file since merging our scripts between the two branches was quite messy.
+
+- **What I changed or rejected, and how I checked it:** I checked that the Q-Q plots made sense by corroborating what Claude told me and using a reference site which explained the significance of Q-Q plots (https://library.virginia.edu/data/articles/understanding-q-q-plots). For our combined quarto, I went through the analysis and added comments/print statements to make sure that the rows/cols lined up with what was expected at each step.
+
+David: Used AI for package help, specifically for gene expression analysis and single cell experiment modeling. Used AI to debug the plotting section, had issues with displaying all 8 genes.
+
+## AI Reflection
+We both used Claude throughout the assignment to expedite the code-writing process. It was useful that we both had prior data cleaning/pipeline development experience because we knew what steps to include in our project and could just make sure the results made sense. Therefore I would say that using AI was helpful to make things faster, but not so much with learning how to write an analysis pipeline. If I had more time to develop the project, I would spend it reading literature about the subject domain so I could understand why certain genes come out on top and what that means for the analysis. I think one of the gaps in the current analysis is that we solely rely on statistics to make sense of the data without using biological domain information to interpret it, which I think is also a weakness of using AI.
 
 ## Contribution Statements
 
-cleaning portion and data description sections of the mid-quarter report. Wrote the code for plot #2 of the analysis, specifically the change in gene expression of the genes that change the most consistently over time.
+David: Plan for the data cleaning portion of the project. Wrote the data cleaning portion and data description sections of the mid-quarter report. Wrote the code for plot #2 of the analysis, specifically the change in gene expression of the genes that change the most consistently over time.
 
-preliminary data loading and processing script. Wrote code for plot #1 of the analysis. Wrote code and description of the regression analysis. Revised report to account for differences in datasets used during analysis ([partner](Plan%20for%20the%20data%20cleaning%20portion%20of%20the%20project.%20Wrote%20the%20data) used a larger subset of genes than I did).
+Trisha: Found the dataset to use. Set up the repository and renv. Wrote the preliminary data loading and processing script. Wrote code for plot #1 of the analysis. Wrote code and description of the regression analysis. Revised report to account for differences in datasets used during analysis (David used a larger subset of genes than I did). Added Sample Size Limitations section and explanation of Q-Q plots to final report. Formatted final submission (added README, 3 required AI + contribution sections).
