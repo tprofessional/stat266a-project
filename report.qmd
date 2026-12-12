@@ -285,6 +285,7 @@ shapiro.test(resid(m))
 - **Linearity and constant variance:** the residuals vs fitted plot shows a slight curve, but residuals are small (within about 0.1) and the spread is roughly even. With only 12 points the smoother is unstable. Some fitted proportions are slightly below zero because a linear model does not respect the 0 to 1 bounds of a proportion.
 - **Normality:** Shapiro-Wilk gave p = 0.86, so there is no evidence against normality, though with n = 12 the test has little power.
 - **Independence:** probably violated, since organoids from the same timepoint are more alike than organoids from different timepoints.
+-- **QQ plot:** The Q-Q plot checks whether the residuals are approximately normally distributed, which linear regression assumes for valid p-values and confidence intervals. Each point is one organoid's standardized residual, plotted against the value it would have if the residuals were perfectly normal. If the points fall along the dashed diagonal line, the normality assumption is reasonable, whereas curves or points far off the line at the ends suggest skewed or heavy-tailed residuals. In our model for PPP1R3C, the points follow the line closely, with only small deviations at the extremes, so we found no clear evidence against normality. With only 12 organoids, however, this plot has limited power to detect departures, so we interpret it as no obvious violation rather than confirmation.
 
 Note: The regression analysis was performed with a subset of the full dataset due to limited compute power (3,183 genes versus 46,319 after cleaning). Figure #2 is computed from the same 3,183-gene object. Its genes are ranked by change across timepoints (F-test), while the regression ranks genes by how well they track excitatory neuron proportion (R^2^), so the two top-gene lists differ. For future development we will perform the analysis on the full dataset.
 
@@ -297,6 +298,9 @@ confint(m)   # 95% CI for the slope shows how imprecise it is
 loo <- sapply(1:nrow(model_df), function(i) coef(lm(prop ~ expr, data = model_df[-i, ]))[2])
 range(loo)
 ```
+
+The slope of excitatory proportion on mean PPP1R3C expression was 20.7 (95% CI: 18.0 to 23.4), meaning each 0.01 increase in mean expression was associated with an increase of about 0.21 in excitatory neuron proportion. The large interval reflects the precision that can be achieved with only 12 points. To check whether any single organoid drove the result, we refit the model leaving out each organoid in turn; the slope ranged only from 20.1 to 21.6, indicating the association is not dependent on any one organoid.
+The leave-one-out analysis addresses sensitivity to individual organoids but not the dependence among organoids from the same timepoint. The confidence interval assumes independent observations, so it is likely narrower than it should be, and the timepoint confound remains unresolved.
 
 ## AI use
 
