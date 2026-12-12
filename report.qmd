@@ -54,8 +54,8 @@ summary(meta$nUMI - meta$`UMI Count`) # the two UMI columns differ only slightly
 ## Data Cleaning
 
 1.  First we loaded the data and checked matrix dimensions (genes x cells).
-    a.  It contained 59,409 genes x 27,583 cells.
-    b.  Values were already log-normalized
+    a.  The full dataset has 59,409 genes x 27,583 cells, but the processed object we analyze (`anndata.h5ad`) contains the authors' 3,183 highly variable genes x 27,583 cells.
+    b.  Values were already log-normalized (log1p) by the authors, so we did not re-normalize.
 2.  We made the gene names unique since some gene symbols appear more than once in the annotation.
     a.  For duplicates we added a suffix Ex. GENE.1, so we don't drop any counts.
 3.  We attached cell metadata included in the dataset's meta.tsv to match the cell Ids, since each cell has to be matched to an organoid, timepoint and cell type.
@@ -63,14 +63,9 @@ summary(meta$nUMI - meta$`UMI Count`) # the two UMI columns differ only slightly
     a.  Ex Share-1m-4 is split into timepoint (1m), age_days, and organoid ID
 5.  We standardized cell type labels since they were annotated per timepoint instead of globally.
 6.  Calculated the per-cell quality metrics (genes which are reported but not very expressed) with scuttle library to find low counts of genes
-7.  Then we kept genes that had a count \> 0 in at least 10 cells. We did this to remove noise created by genes that are only seen in a handful of cells instead of globally.
-    a.  After cleaning this brought down the number of genes from 59,409 to 46,319.
+7.  Then we kept genes that had a count > 0 in at least 10 cells. We did this to remove noise created by genes that are only seen in a handful of cells instead of globally.
+    a.  After cleaning this brought down the number of genes from 59,409 to 46,319 on the full raw matrix.
 
-```{=html}
-<!-- CHECK: the code below runs on the 3,183-gene object used for the regression.
-Every gene there was already detected in at least ~125 cells, so the 10-cell filter
-removes 0 genes in this object. -->
-```
 
 ```{r cleaning-code}
 # Step 2: unique gene names
@@ -129,6 +124,21 @@ comp <- meta_clean %>%
   ungroup()
 stopifnot(all(abs(tapply(comp$prop, comp$biosample_id, sum) - 1) < 1e-8))
 ```
+
+## Summary of Criteria used to filter cells and genes
+- Had a minimum library size for each cell. >= 1,000 UMIs per cell
+- Only Highly variable genes were selected, genes had to be detected in >= 10 cells.
+- We removed unlabeled cells, meaning they had a CellType = "Unknown"
+
+## Batch effects
+Regarding batch effects we did not end up removing any batch effects in our preprocessing portion.
+In the future we could use deep learning tools for batch removal in single cell data like scvitools (python-based) which can be wrapped for R use.
+
+What we did instead to limit the impact:
+- We averaged expression per organoid (pseudobulk).
+- All tests use the 12 organoids, not the 27,000 cells, so cell level technical noise does not inflate significance.
+- All cells use the dataset's author's single log-normalization so there are no differences in our processing between timepoints.
+- We also did not do any clustering or integration of cells across timepoints, which is usually where batch effects would distort the results the most.
 
 ```{r organoid-counts}
 meta %>%
@@ -312,10 +322,17 @@ Trisha:
 
 - **What I changed or rejected, and how I checked it:** I checked that the Q-Q plots made sense by corroborating what Claude told me and using a reference site which explained the significance of Q-Q plots (https://library.virginia.edu/data/articles/understanding-q-q-plots). For our combined quarto, I went through the analysis and added comments/print statements to make sure that the rows/cols lined up with what was expected at each step.
 
-David: Used AI for package help, specifically for gene expression analysis and single cell experiment modeling. Used AI to debug the plotting section, had issues with displaying all 8 genes.
+David:
+- **Tools used:** Claude
+
+- **What I used them for:**   Used AI for package help, specifically for the preprocesing, gene expression analysis and single cell experiment modeling. Used AI to debug the plotting section, had issues with displaying all 8 genes.
+
+- **What I changed or rejected, and how I checked it:** I made the sure the code that the cleaning and analysis portions followed our exact plan instead of the model's own plan. I also made sure to check the changes made to subset after every cleaning step. For the plot section I made sure that the plots expressed exactly what cell types were to be displayed to make it more interpretible.
 
 ## AI Reflection
-We both used Claude throughout the assignment to expedite the code-writing process. It was useful that we both had prior data cleaning/pipeline development experience because we knew what steps to include in our project and could just make sure the results made sense. Therefore I would say that using AI was helpful to make things faster, but not so much with learning how to write an analysis pipeline. If I had more time to develop the project, I would spend it reading literature about the subject domain so I could understand why certain genes come out on top and what that means for the analysis. I think one of the gaps in the current analysis is that we solely rely on statistics to make sense of the data without using biological domain information to interpret it, which I think is also a weakness of using AI.
+Trisha: We both used Claude throughout the assignment to expedite the code-writing process. It was useful that we both had prior data cleaning/pipeline development experience because we knew what steps to include in our project and could just make sure the results made sense. Therefore I would say that using AI was helpful to make things faster, but not so much with learning how to write an analysis pipeline. If I had more time to develop the project, I would spend it reading literature about the subject domain so I could understand why certain genes come out on top and what that means for the analysis. I think one of the gaps in the current analysis is that we solely rely on statistics to make sense of the data without using biological domain information to interpret it, which I think is also a weakness of using AI.
+
+David: I thought that AI was useful at building parts of the code for already thought out ideas. Once you know what type of preprocessing steps you want to take its a lot of easier with AI to implement them. I do think that its quite dangerous as a researcher and bioinformatician to let the AI decide the preprocessing rules for you since you could lose a lot of meaningful infomration in the data, this is something we wanted to avoid. I think it cost us time for a bit of the quality control, we originally wanted to include some form of QC summaries for the single cell data but the code that was written by Claude was overly complicated and made it hard to understand what was going on. If I was to do anything differently is that I would take a bit more control over the plotting section since I think some of the graphs look a bit clunky and could use some human quality assurance.
 
 ## Contribution Statements
 
